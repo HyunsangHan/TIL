@@ -20,7 +20,7 @@ export const site = {
       { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/현상-한-971604178' },
       { name: 'GitHub', icon: 'github', href: 'https://github.com/HyunSangHan' },
       { name: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/phenomenon_kr' },
-      { name: 'Email', icon: 'email', href: 'mailto:gustkd3@gmail.com' },
+      { name: 'Email', icon: 'email', href: 'mailto:hyunsang.engineer@gmail.com' },
       { name: 'LINE', icon: 'line', href: 'line://ti/p/gustkd3' },
     ] satisfies { name: string; icon: keyof typeof icons; href: string }[],
   },
