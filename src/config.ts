@@ -1,3 +1,5 @@
+import type { icons } from './lib/icons';
+
 export const site = {
   title: '한현상 블로그',
   subtitle: 'TIL을 기록하는 Tillog입니다.',
@@ -16,12 +18,12 @@ export const site = {
     photo: '/photo4.jpg',
     bio: 'Software engineer who was product manager',
     contacts: [
-      { name: 'Email', href: 'mailto:gustkd3@gmail.com' },
-      { name: 'Facebook', href: 'https://www.facebook.com/gustkd3' },
-      { name: 'GitHub', href: 'https://github.com/HyunSangHan' },
-      { name: 'LinkedIn', href: 'https://www.linkedin.com/in/현상-한-971604178' },
-      { name: 'Instagram', href: 'https://www.instagram.com/phenomenon_kr' },
-      { name: 'LINE', href: 'line://ti/p/gustkd3' },
-    ],
+      { name: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/gustkd3' },
+      { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/현상-한-971604178' },
+      { name: 'GitHub', icon: 'github', href: 'https://github.com/HyunSangHan' },
+      { name: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/phenomenon_kr' },
+      { name: 'Email', icon: 'email', href: 'mailto:gustkd3@gmail.com' },
+      { name: 'LINE', icon: 'line', href: 'line://ti/p/gustkd3' },
+    ] satisfies { name: string; icon: keyof typeof icons; href: string }[],
   },
 };

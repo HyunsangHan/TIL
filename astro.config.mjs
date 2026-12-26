@@ -1,8 +1,9 @@
 import { defineConfig } from 'astro/config';
-import { unified } from '@astrojs/markdown-remark';
+import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkCjkFriendlyStrikethrough from 'remark-cjk-friendly-gfm-strikethrough';
 import remarkGfm from 'remark-gfm';
+import { rehypeHeadingAnchors } from './src/lib/rehype-heading-anchors.mjs';
 import { rehypeLinksAndImages } from './src/lib/rehype-links-and-images.mjs';
 
 export default defineConfig({
@@ -25,7 +26,7 @@ export default defineConfig({
         remarkCjkFriendly,
         [remarkCjkFriendlyStrikethrough, { singleTilde: false }],
       ],
-      rehypePlugins: [rehypeLinksAndImages],
+      rehypePlugins: [rehypeLinksAndImages, rehypeHeadingIds, rehypeHeadingAnchors],
     }),
     shikiConfig: { theme: 'github-light' },
   },

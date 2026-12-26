@@ -27,12 +27,18 @@ img { max-width: 100%; height: auto; }
 .photo { border-radius: 50%; }
 .author { margin: 13px 0; font-size: 18px; }
 .bio { margin: 0 0 26px; color: var(--muted); }
-.contacts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+/* Three icons per row. */
+.sidebar .contacts { display: flex; flex-wrap: wrap; gap: 8px; width: 121px; }
+.contacts a { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid var(--border); border-radius: 50%; color: var(--text); }
+.contacts a:hover, .contacts a:focus { color: var(--link); }
+.contacts svg { width: 16px; height: 16px; fill: currentColor; }
 .copyright { color: var(--muted); font-size: 14px; }
 .page-title { margin: 0 0 32px; font-size: 40px; }
 @media (min-width: 685px) {
   .layout { display: grid; grid-template-columns: 1fr 2fr; }
   .sidebar, .page { padding: 40px 35px; }
+  .sidebar { position: relative; }
+  .sidebar::after { content: ''; position: absolute; top: 30px; right: 0; width: 1px; height: 540px; background: linear-gradient(var(--border) 48%, transparent); }
 }
 
 .feed-item { margin-bottom: 32px; }
@@ -47,6 +53,11 @@ img { max-width: 100%; height: auto; }
 .home-button { display: block; width: fit-content; margin: 26px auto 0; padding: 4px 24px; border: 1px solid var(--border); border-radius: 20px; color: var(--text); }
 .post { max-width: calc(var(--post-width) + 30px); margin: 0 auto; padding: 0 15px 52px; }
 .post-title { margin: 26px 0; font-size: 32px; text-align: center; }
+/* Link icon beside a heading, shown on hover or keyboard focus. */
+.prose :is(h1, h2, h3, h4, h5, h6) { position: relative; }
+.prose .anchor { position: absolute; right: 100%; padding-right: 6px; opacity: 0; }
+.prose .anchor svg { width: 16px; height: 16px; fill: var(--text); vertical-align: middle; }
+.prose :is(h1, h2, h3, h4, h5, h6):hover .anchor, .prose .anchor:focus { opacity: 1; }
 .prose a, .corrections a { text-decoration: underline; }
 .prose pre { overflow-x: auto; padding: 1em; border-radius: 5px; font-size: 14px; line-height: 1.5; }
 .prose blockquote { margin-inline: 0; font-style: italic; }
