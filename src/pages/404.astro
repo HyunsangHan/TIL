@@ -1,0 +1,8 @@
+---
+import ListLayout from '../layouts/ListLayout.astro';
+import { site } from '../config';
+import { ui } from '../lib/i18n';
+---
+<ListLayout locale="ko" path="/404/" title={`Not Found - ${site.title}`} heading="NOT FOUND" noindex>
+  <p>{ui.ko.notFound}</p>
+</ListLayout>

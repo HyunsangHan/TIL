@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /pages/
+
+User-agent: Googlebot-Image
+Disallow: /
+
+Sitemap: https://tillog.netlify.app/sitemap.xml

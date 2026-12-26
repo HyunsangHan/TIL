@@ -1,0 +1,120 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+import kebabCase from 'lodash.kebabcase';
+import { site } from '../config';
+import { locales, localePath, type Locale } from './i18n';
+
+export type Post = CollectionEntry<'posts'>;
+export type PageEntry = CollectionEntry<'pages'>;
+
+export const localeOf = (entry: { id: string }): Locale =>
+  entry.id.startsWith('en/') ? 'en' : 'ko';
+
+export const postPath = (post: Post) =>
+  localePath(localeOf(post), `/posts/${post.data.slug}/`);
+
+export const pageSlug = (page: PageEntry) => page.id.replace(/^en\//, '');
+
+export type TermKind = 'tag' | 'category';
+export const termPath = (locale: Locale, kind: TermKind, name: string) =>
+  localePath(locale, `/${kind}/${kebabCase(name)}/`);
+
+/** Published posts, newest first. */
+export async function getPosts(locale: Locale): Promise<Post[]> {
+  const posts = await getCollection('posts', (p) => !p.data.draft && localeOf(p) === locale);
+  return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+}
+
+export async function getPages(locale: Locale): Promise<PageEntry[]> {
+  return getCollection('pages', (p) => !p.data.draft && localeOf(p) === locale);
+}
+
+export interface Term { name: string; posts: Post[] }
+
+/** Groups posts by tag or category. Names that share an address ("OS", "Os") are one group. */
+export function groupBy(kind: TermKind, posts: Post[]): Term[] {
+  const groups = new Map<string, Term>();
+  for (const post of posts) {
+    const names = kind === 'tag' ? post.data.tags : [post.data.category];
+    for (const name of new Map(names.map((n) => [kebabCase(n), n])).values()) {
+      const key = kebabCase(name);
+      const term = groups.get(key) ?? { name, posts: [] };
+      term.posts.push(post);
+      groups.set(key, term);
+    }
+  }
+  return [...groups.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+export interface ListPage {
+  posts: Post[];
+  /** 0 for the first page. The second page is `/page/1/`, as on the old site. */
+  index: number;
+  prev?: string;
+  next?: string;
+}
+
+/** Splits posts into list pages. `base` starts and ends with a slash. */
+export function paginate(posts: Post[], base: string): (ListPage & { path: string })[] {
+  const count = Math.max(1, Math.ceil(posts.length / site.postsPerPage));
+  const pathOf = (i: number) => (i === 0 ? base : `${base}page/${i}/`);
+  return Array.from({ length: count }, (_, index) => ({
+    index,
+    path: pathOf(index),
+    posts: posts.slice(index * site.postsPerPage, (index + 1) * site.postsPerPage),
+    prev: index > 0 ? pathOf(index - 1) : undefined,
+    next: index < count - 1 ? pathOf(index + 1) : undefined,
+  }));
+}
+
+export type Route =
+  | { kind: 'post'; locale: Locale; post: Post }
+  | { kind: 'page'; locale: Locale; page: PageEntry }
+  | { kind: 'index'; locale: Locale; list: ListPage }
+  | { kind: 'term'; locale: Locale; termKind: TermKind; name: string; list: ListPage }
+  | { kind: 'terms'; locale: Locale; termKind: TermKind; terms: Term[] };
+
+/** Every page of the site by address. Pages and the sitemap both use this. */
+export async function getRoutes(): Promise<Map<string, Route>> {
+  const routes = new Map<string, Route>();
+  const add = (path: string, route: Route) => {
+    if (routes.has(path)) throw new Error(`Two pages share the address ${path}`);
+    routes.set(path, route);
+  };
+
+  for (const locale of locales) {
+    const posts = await getPosts(locale);
+    for (const post of posts) add(postPath(post), { kind: 'post', locale, post });
+    for (const page of await getPages(locale)) {
+      add(localePath(locale, `/pages/${pageSlug(page)}/`), { kind: 'page', locale, page });
+    }
+    for (const { path, ...list } of paginate(posts, localePath(locale, '/'))) {
+      add(path, { kind: 'index', locale, list });
+    }
+    for (const [termKind, listPath] of [['tag', '/tags/'], ['category', '/categories/']] as const) {
+      const terms = groupBy(termKind, posts);
+      add(localePath(locale, listPath), { kind: 'terms', locale, termKind, terms });
+      for (const { name, posts } of terms) {
+        for (const { path, ...list } of paginate(posts, termPath(locale, termKind, name))) {
+          add(path, { kind: 'term', locale, termKind, name, list });
+        }
+      }
+    }
+  }
+  return routes;
+}
+
+const isEmpty = (route: Route) =>
+  (route.kind === 'index' && route.list.posts.length === 0) ||
+  (route.kind === 'terms' && route.terms.length === 0);
+
+/** Addresses of the same page in each language, when more than one exists. */
+export function getAlternates(routes: Map<string, Route>, path: string) {
+  const base = path.replace(/^\/en\//, '/');
+  const found = locales
+    .map((locale) => ({ locale, path: localePath(locale, base) }))
+    .filter(({ path }) => routes.has(path) && !isEmpty(routes.get(path)!));
+  return found.length > 1 ? found : [];
+}
+
+/** Empty lists stay reachable but are kept out of search engines. */
+export const isIndexable = (route: Route) => !isEmpty(route);
