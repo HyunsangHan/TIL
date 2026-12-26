@@ -66,7 +66,18 @@ collections:
         hint: 예를 들어 closure라고 쓰면 /posts/closure/가 됩니다. 게시한 뒤에는 바꾸지 마세요.
       - { name: date, label: 날짜, widget: datetime, i18n: duplicate, input_timezone: Asia/Seoul, default: '{{now}}' }
       - { name: category, label: 카테고리, widget: string, i18n: duplicate }
-      - { name: tags, label: 태그, widget: list, i18n: duplicate, required: false }
+      # Only names from the tag list below can be picked. New ones can be added
+      # to the list from this field too.
+      - name: tags
+        label: 태그
+        widget: relation
+        i18n: duplicate
+        required: false
+        multiple: true
+        collection: tags
+        value_field: name
+        display_fields: [name]
+        search_fields: [name]
       - { name: draft, label: 비공개, widget: boolean, i18n: duplicate, default: false, required: false, hint: 켜 두면 블로그에 나오지 않습니다. }
       # Markdown mode comes first. The rich text mode rewrites the whole body when
       # it is edited, and moves code blocks out of the lists they belong to.
@@ -85,3 +96,24 @@ collections:
     fields:
       - { name: title, label: 제목, widget: string, i18n: true }
       - { name: body, label: 본문, widget: markdown, i18n: true, modes: [raw, rich_text] }
+
+  # One file per tag. The build fails when a post uses a tag that is not here.
+  - name: tags
+    label: 태그 목록
+    label_singular: 태그
+    folder: content/tags
+    extension: yml
+    format: yaml
+    create: true
+    publish_mode: simple
+    identifier_field: name
+    slug: '{{fields.name}}'
+    summary: '{{name}}'
+    sortable_fields: { fields: [name], default: { field: name, direction: ascending } }
+    fields:
+      - name: name
+        label: 태그 이름
+        widget: string
+        unique: true
+        pattern: ['^\S(.*\S)?$', '앞뒤 공백은 쓸 수 없습니다.']
+        hint: 대소문자까지 그대로 블로그에 나옵니다. 여기서 이름을 바꿔도 글에 붙은 태그는 바뀌지 않으니, 글이 쓰고 있는 태그의 이름은 바꾸지 마세요.

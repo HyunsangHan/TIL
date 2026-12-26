@@ -28,6 +28,26 @@ export async function getPages(locale: Locale): Promise<PageEntry[]> {
   return getCollection('pages', (p) => !p.data.draft && localeOf(p) === locale);
 }
 
+/** Stops the build when a post uses a tag that is not in `content/tags`, such as a typo. */
+async function checkTags() {
+  const listed = new Map<string, string>();
+  for (const { id, data } of await getCollection('tags')) {
+    // "NodeJS" and "Node js" would look like two tags to readers.
+    const key = data.name.toLowerCase().replace(/[\s_-]+/g, '');
+    const other = listed.get(key);
+    if (other) throw new Error(`content/tags has "${other}" and "${data.name}" (${id}.yml). Keep one.`);
+    listed.set(key, data.name);
+  }
+
+  const names = new Set(listed.values());
+  const unknown = (await getCollection('posts')).flatMap(({ id, data }) =>
+    data.tags.filter((tag) => !names.has(tag)).map((tag) => `  "${tag}" in content/posts/${id}.md`),
+  );
+  if (unknown.length > 0) {
+    throw new Error(`These tags are not in content/tags. Fix the spelling or add them:\n${unknown.join('\n')}`);
+  }
+}
+
 export interface Term { name: string; posts: Post[] }
 
 /** Groups posts by tag or category. Names that share an address ("OS", "Os") are one group. */
@@ -75,6 +95,7 @@ export type Route =
 
 /** Every page of the site by address. Pages and the sitemap both use this. */
 export async function getRoutes(): Promise<Map<string, Route>> {
+  await checkTags();
   const routes = new Map<string, Route>();
   const add = (path: string, route: Route) => {
     if (routes.has(path)) throw new Error(`Two pages share the address ${path}`);

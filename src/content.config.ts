@@ -41,4 +41,10 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { posts, pages };
+// The list of tags that posts can use, one file per tag.
+const tags = defineCollection({
+  loader: glob({ base: './content/tags', pattern: '*.yml' }),
+  schema: z.object({ name: z.string() }),
+});
+
+export const collections = { posts, pages, tags };
