@@ -1,7 +1,5 @@
 ---
-title: "Contact me"
-template: "page"
-# socialImage: "/media/image-4.jpg"
+title: Contact me
 ---
 
-gustkd3@gmail.com
+hyunsang.engineer@gmail.com
