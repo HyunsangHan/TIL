@@ -12,6 +12,12 @@ backend:
   # Enough for a public repository. The default would ask contributors for
   # access to their private repositories too.
   auth_scope: public_repo
+  # Commit messages stay in English. The defaults would include the Korean
+  # collection labels, and media paths can have Korean file names.
+  commit_messages:
+    uploadMedia: Upload media
+    updateMedia: Update media
+    deleteMedia: Delete media
 
 # open_authoring needs the workflow turned on here. Each collection below sets
 # `publish_mode: simple`, so people with write access still save directly.
@@ -48,6 +54,10 @@ collections:
     create: true
     i18n: true
     publish_mode: simple
+    commit_messages:
+      create: Create post "{{slug}}"
+      update: Update post "{{slug}}"
+      delete: Delete post "{{slug}}"
     identifier_field: title
     slug: '{{year}}-{{month}}-{{day}}---{{fields.slug}}'
     preview_path: '{{locale}}/posts/{{fields.slug}}/'
@@ -91,6 +101,10 @@ collections:
     delete: false
     i18n: true
     publish_mode: simple
+    commit_messages:
+      create: Create page "{{slug}}"
+      update: Update page "{{slug}}"
+      delete: Delete page "{{slug}}"
     slug: '{{slug}}'
     preview_path: '{{locale}}/pages/{{slug}}/'
     fields:
@@ -106,6 +120,10 @@ collections:
     format: yaml
     create: true
     publish_mode: simple
+    commit_messages:
+      create: Create tag "{{slug}}"
+      update: Update tag "{{slug}}"
+      delete: Delete tag "{{slug}}"
     identifier_field: name
     slug: '{{fields.name}}'
     summary: '{{name}}'
