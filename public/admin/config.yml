@@ -1,9 +1,23 @@
 # Settings for the editor at /admin (Sveltia CMS).
-# Saving there commits to this branch, and Netlify then publishes the result.
+#
+# People who can write to the repository: saving commits to this branch, and
+# Netlify then publishes the result.
+# Everyone else (open_authoring): changes are saved to a fork in their own GitHub
+# account and arrive as a pull request.
 backend:
   name: github
   repo: HyunsangHan/TIL
   branch: release
+  open_authoring: true
+  # Enough for a public repository. The default would ask contributors for
+  # access to their private repositories too.
+  auth_scope: public_repo
+
+# open_authoring needs the workflow turned on here. Each collection below sets
+# `publish_mode: simple`, so people with write access still save directly.
+publish_mode:
+  type: editorial_workflow
+  direct_asset_changes: true
 
 site_url: https://tillog.netlify.app
 media_folder: public/media
@@ -33,6 +47,7 @@ collections:
     folder: content/posts
     create: true
     i18n: true
+    publish_mode: simple
     identifier_field: title
     slug: '{{year}}-{{month}}-{{day}}---{{fields.slug}}'
     preview_path: '{{locale}}/posts/{{fields.slug}}/'
@@ -64,6 +79,7 @@ collections:
     create: false
     delete: false
     i18n: true
+    publish_mode: simple
     slug: '{{slug}}'
     preview_path: '{{locale}}/pages/{{slug}}/'
     fields:
