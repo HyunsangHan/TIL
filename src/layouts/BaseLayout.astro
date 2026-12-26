@@ -1,0 +1,74 @@
+---
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '../styles/global.css';
+import { site } from '../config';
+import { locales, localePath, ui, type Locale } from '../lib/i18n';
+
+export interface Props {
+  locale: Locale;
+  path: string;
+  title: string;
+  description?: string;
+  image?: string;
+  article?: boolean;
+  noindex?: boolean;
+  alternates?: { locale: Locale; path: string }[];
+}
+const { locale } = Astro.props;
+const t = ui[locale];
+const {
+  path, title, description = t.siteSubtitle, image = site.author.photo,
+  article = false, noindex = false, alternates = [],
+} = Astro.props;
+// Without a translation, the switch goes to the other language's home page.
+const languages = locales.map((l) => ({
+  locale: l,
+  path: l === locale ? path : (alternates.find((a) => a.locale === l)?.path ?? localePath(l, '/')),
+}));
+const absolute = (p: string) => new URL(p, Astro.site).href;
+// Previews and local builds must not count as visits or show ads.
+const isLive = process.env.CONTEXT === 'production';
+const gaId = site.googleAnalyticsId;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={absolute(path)} />}
+    {alternates.map((a) => <link rel="alternate" hreflang={a.locale} href={absolute(a.path)} />)}
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content={t.siteTitle} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={absolute(path)} />
+    <meta property="og:image" content={absolute(image)} />
+    <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={t.siteTitle} href={localePath(locale, '/rss.xml')} />
+    {isLive && (
+      <Fragment>
+        <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClient}`} crossorigin="anonymous"></script>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', gaId);
+        </script>
+      </Fragment>
+    )}
+  </head>
+  <body>
+    <nav class="languages" aria-label="Language">
+      {languages.map((l) => (
+        <a href={l.path} lang={l.locale} hreflang={l.locale} aria-current={l.locale === locale ? 'true' : undefined}>{ui[l.locale].language}</a>
+      ))}
+    </nav>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,51 @@
+---
+import BaseLayout, { type Props as BaseProps } from './BaseLayout.astro';
+import { site } from '../config';
+import { getPages, pageSlug } from '../lib/content';
+import { icons } from '../lib/icons';
+import { localePath, ui } from '../lib/i18n';
+
+type Props = BaseProps & { heading?: string };
+const { heading, ...head } = Astro.props;
+const { locale, path } = head;
+const t = ui[locale];
+const pages = new Set((await getPages(locale)).map(pageSlug));
+const menu = [
+  { label: t.articles, path: '/' },
+  { label: t.tags, path: '/tags/' },
+  ...(pages.has('about') ? [{ label: t.about, path: '/pages/about/' }] : []),
+  ...(pages.has('contacts') ? [{ label: t.contact, path: '/pages/contacts/' }] : []),
+].map((item) => ({ ...item, path: localePath(locale, item.path) }));
+const home = localePath(locale, '/');
+const Name = heading ? 'h2' : 'h1';
+---
+<BaseLayout {...head}>
+  <div class="layout">
+    <aside class="sidebar">
+      <a href={home}><img class="photo" src={site.author.photo} width="75" height="75" alt={site.author.name} /></a>
+      <Name class="author"><a href={home}>{site.author.name}</a></Name>
+      <p class="bio">{site.author.bio}</p>
+      <nav>
+        <ul>
+          {menu.map((item) => (
+            <li><a href={item.path} aria-current={item.path === path ? 'page' : undefined}>{item.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <ul class="contacts">
+        {site.author.contacts.map((c) => (
+          <li>
+            <a href={c.href} target="_blank" rel="noopener noreferrer" aria-label={c.name} title={c.name}>
+              <svg viewBox={icons[c.icon].viewBox} aria-hidden="true"><path d={icons[c.icon].path} /></svg>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="copyright">{site.copyright}</p>
+    </aside>
+    <main class="page">
+      {heading && <h1 class="page-title">{heading}</h1>}
+      <slot />
+    </main>
+  </div>
+</BaseLayout>

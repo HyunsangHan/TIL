@@ -1,0 +1,26 @@
+---
+import { postPath, termPath, type ListPage } from '../lib/content';
+import { formatDate, ui, type Locale } from '../lib/i18n';
+
+interface Props { locale: Locale; list: ListPage }
+const { locale, list } = Astro.props;
+const t = ui[locale];
+---
+{list.posts.length === 0 && <p>{t.empty}</p>}
+{list.posts.map((post) => (
+  <article class="feed-item">
+    <p class="feed-meta">
+      <time datetime={post.data.date.toISOString()}>{formatDate(locale, post.data.date, { month: 'long', year: 'numeric' })}</time>
+      <a href={termPath(locale, 'category', post.data.category)}>{post.data.category}</a>
+    </p>
+    <h2><a href={postPath(post)}>{post.data.title}</a></h2>
+    <p>{post.data.description}</p>
+    <a href={postPath(post)}>{t.read}</a>
+  </article>
+))}
+{(list.prev || list.next) && (
+  <nav class="pagination">
+    {list.prev ? <a rel="prev" href={list.prev}>← {t.prev}</a> : <span>← {t.prev}</span>}
+    {list.next ? <a rel="next" href={list.next}>{t.next} →</a> : <span>{t.next} →</span>}
+  </nav>
+)}

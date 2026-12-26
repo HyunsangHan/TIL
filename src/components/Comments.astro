@@ -1,0 +1,31 @@
+---
+import { site } from '../config';
+import { localeOf, postPath, type Post } from '../lib/content';
+
+interface Props { post: Post }
+const { post } = Astro.props;
+// Existing threads are keyed by post title and the old address without a
+// trailing slash. English posts get their own thread.
+const identifier = localeOf(post) === 'ko' ? post.data.title : `en:${post.data.slug}`;
+const url = site.legacyUrl + postPath(post).replace(/\/$/, '');
+---
+<section id="disqus_thread"></section>
+<script is:inline define:vars={{ identifier, url, title: post.data.title, shortname: site.disqusShortname }}>
+  window.disqus_config = function () {
+    this.page.identifier = identifier;
+    this.page.title = title;
+    this.page.url = url;
+  };
+  const load = () => {
+    const script = document.createElement('script');
+    script.src = `https://${shortname}.disqus.com/embed.js`;
+    script.async = true;
+    document.body.append(script);
+  };
+  const thread = document.getElementById('disqus_thread');
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    load();
+  }, { rootMargin: '600px' }).observe(thread);
+</script>

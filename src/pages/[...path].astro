@@ -1,0 +1,95 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ListLayout from '../layouts/ListLayout.astro';
+import Feed from '../components/Feed.astro';
+import Comments from '../components/Comments.astro';
+import { site } from '../config';
+import { getAlternates, getRoutes, isIndexable, termPath, type Route } from '../lib/content';
+import { formatDate, localePath, ui } from '../lib/i18n';
+
+export async function getStaticPaths() {
+  const routes = await getRoutes();
+  return [...routes].map(([path, route]) => ({
+    params: { path: path.replace(/^\/|\/$/g, '') || undefined },
+    props: { route, path, alternates: getAlternates(routes, path) },
+  }));
+}
+
+interface Props {
+  route: Route;
+  path: string;
+  alternates: ReturnType<typeof getAlternates>;
+}
+const { route, path, alternates } = Astro.props;
+const { locale } = route;
+const t = ui[locale];
+const head = { locale, path, alternates, noindex: !isIndexable(route) };
+
+const entry = route.kind === 'post' ? route.post : route.kind === 'page' ? route.page : undefined;
+const Content = entry && (await render(entry)).Content;
+
+const withPage = (title: string, index: number) =>
+  [title, index > 0 && `${t.page} ${index}`, t.siteTitle].filter(Boolean).join(' - ');
+---
+{route.kind === 'post' && Content && (
+  <BaseLayout
+    {...head}
+    title={`${route.post.data.title} - ${t.siteTitle}`}
+    description={route.post.data.description}
+    image={route.post.data.socialImage}
+    article
+  >
+    <a class="home-button" href={localePath(locale, '/')}>{t.allArticles}</a>
+    <main class="post">
+      <header class="post-header">
+        <a href={termPath(locale, 'category', route.post.data.category)}>{route.post.data.category}</a>
+        <h1>{route.post.data.title}</h1>
+        <time datetime={route.post.data.date.toISOString()}>{formatDate(locale, route.post.data.date, { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+      </header>
+      <article class="prose"><Content /></article>
+      <footer class="post-footer">
+        <ul class="tag-list">
+          {route.post.data.tags.map((tag) => <li><a href={termPath(locale, 'tag', tag)}>{tag}</a></li>)}
+        </ul>
+        <p class="corrections">
+          {t.corrections} <a href={site.repository} target="_blank" rel="noopener noreferrer"><strong>HyunSangHan &gt; TIL</strong> on Github</a>
+        </p>
+      </footer>
+      <Comments post={route.post} />
+    </main>
+  </BaseLayout>
+)}
+{route.kind === 'page' && Content && (
+  <ListLayout {...head} title={`${route.page.data.title} - ${t.siteTitle}`} heading={route.page.data.title}>
+    <div class="prose"><Content /></div>
+  </ListLayout>
+)}
+{route.kind === 'index' && (
+  <ListLayout {...head} title={withPage('', route.list.index)}>
+    <Feed locale={locale} list={route.list} />
+  </ListLayout>
+)}
+{route.kind === 'term' && (
+  <ListLayout
+    {...head}
+    title={withPage(route.termKind === 'tag' ? t.taggedAs(route.name) : t.postedIn(route.name), route.list.index)}
+    heading={route.name}
+  >
+    <Feed locale={locale} list={route.list} />
+  </ListLayout>
+)}
+{route.kind === 'terms' && (
+  <ListLayout
+    {...head}
+    title={`${route.termKind === 'tag' ? t.tags : t.categories} - ${t.siteTitle}`}
+    heading={route.termKind === 'tag' ? t.tags : t.categories}
+  >
+    {route.terms.length === 0 && <p>{t.empty}</p>}
+    <ul>
+      {route.terms.map(({ name, posts }) => (
+        <li><a href={termPath(locale, route.termKind, name)}>{name} ({posts.length})</a></li>
+      ))}
+    </ul>
+  </ListLayout>
+)}
