@@ -8,7 +8,7 @@ export const site = {
   // post as new.
   legacyUrl: 'https://tillog.netlify.com',
   disqusShortname: 'tillog',
-  googleAnalyticsId: 'UA-156691440-1',
+  googleAnalyticsId: 'G-G29M15S7CE',
   adsenseClient: 'ca-pub-5838174320346482',
   repository: 'https://github.com/HyunSangHan/TIL',
   author: {
