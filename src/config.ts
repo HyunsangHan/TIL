@@ -17,7 +17,7 @@ export const site = {
     bio: 'Software engineer who was product manager',
     contacts: [
       { name: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/gustkd3' },
-      { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/현상-한-971604178' },
+      { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/hyunsanghan/' },
       { name: 'GitHub', icon: 'github', href: 'https://github.com/HyunSangHan' },
       { name: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/phenomenon_kr' },
       { name: 'Email', icon: 'email', href: 'mailto:hyunsang.engineer@gmail.com' },
