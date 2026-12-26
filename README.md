@@ -20,3 +20,10 @@ npm run build  # dist/
 ```
 
 한국어 글은 `content/posts/`, 영어 글은 같은 파일 이름으로 `content/posts/en/`에 둡니다.
+
+## 글 쓰기
+
+- **웹:** https://tillog.netlify.app/admin/ 에서 GitHub으로 로그인합니다. 저장하면 `release` 브랜치에 커밋되고 Netlify가 배포합니다.
+- **로컬:** `npm run dev`를 실행한 뒤 Chrome으로 http://localhost:4321/admin/ 을 열고 "로컬 저장소로 작업"을 누릅니다. 로그인 없이 이 폴더의 파일을 바로 고칩니다.
+
+편집기 설정은 `public/admin/config.yml`에 있습니다.

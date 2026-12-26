@@ -12,16 +12,23 @@ const markdown = (base: string) =>
     generateId: ({ entry }) => entry.replace(/\.md$/, ''),
   });
 
+// Dates written without a time zone mean Korean time.
+const date = z.preprocess(
+  (value) =>
+    typeof value === 'string' && !/(Z|[+-]\d\d:?\d\d)$/.test(value) ? `${value}+09:00` : value,
+  z.coerce.date(),
+);
+
 const posts = defineCollection({
   loader: markdown('./content/posts'),
   schema: z.object({
     title: z.string(),
     slug: z.string(),
-    date: z.coerce.date(),
+    date,
     draft: z.boolean().default(false),
     description: z.string().default(''),
     category: z.string(),
-    tags: z.array(z.string()).default([]),
+    tags: z.array(z.string()).default([]).transform((tags) => tags.filter((tag) => tag.trim())),
     socialImage: z.string().optional(),
   }),
 });

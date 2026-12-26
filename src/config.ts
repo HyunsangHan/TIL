@@ -1,8 +1,6 @@
 import type { icons } from './lib/icons';
 
 export const site = {
-  title: '한현상 블로그',
-  subtitle: 'TIL을 기록하는 Tillog입니다.',
   copyright: 'Hyunsang Han © All rights reserved.',
   postsPerPage: 8,
   // Comments and feed entries were registered under this address. Changing it

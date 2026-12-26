@@ -30,24 +30,25 @@ const entry = route.kind === 'post' ? route.post : route.kind === 'page' ? route
 const Content = entry && (await render(entry)).Content;
 
 const withPage = (title: string, index: number) =>
-  [title, index > 0 && `${t.page} ${index}`, site.title].filter(Boolean).join(' - ');
+  [title, index > 0 && `${t.page} ${index}`, t.siteTitle].filter(Boolean).join(' - ');
 ---
 {route.kind === 'post' && Content && (
   <BaseLayout
     {...head}
-    title={`${route.post.data.title} - ${site.title}`}
+    title={`${route.post.data.title} - ${t.siteTitle}`}
     description={route.post.data.description}
     image={route.post.data.socialImage}
     article
   >
     <a class="home-button" href={localePath(locale, '/')}>{t.allArticles}</a>
     <main class="post">
-      <h1 class="post-title">{route.post.data.title}</h1>
+      <header class="post-header">
+        <a href={termPath(locale, 'category', route.post.data.category)}>{route.post.data.category}</a>
+        <h1>{route.post.data.title}</h1>
+        <time datetime={route.post.data.date.toISOString()}>{formatDate(locale, route.post.data.date, { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+      </header>
       <article class="prose"><Content /></article>
       <footer class="post-footer">
-        <p class="post-date">
-          {t.published} <time datetime={route.post.data.date.toISOString()}>{formatDate(route.post.data.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
-        </p>
         <ul class="tag-list">
           {route.post.data.tags.map((tag) => <li><a href={termPath(locale, 'tag', tag)}>{tag}</a></li>)}
         </ul>
@@ -60,7 +61,7 @@ const withPage = (title: string, index: number) =>
   </BaseLayout>
 )}
 {route.kind === 'page' && Content && (
-  <ListLayout {...head} title={`${route.page.data.title} - ${site.title}`} heading={route.page.data.title}>
+  <ListLayout {...head} title={`${route.page.data.title} - ${t.siteTitle}`} heading={route.page.data.title}>
     <div class="prose"><Content /></div>
   </ListLayout>
 )}
@@ -81,7 +82,7 @@ const withPage = (title: string, index: number) =>
 {route.kind === 'terms' && (
   <ListLayout
     {...head}
-    title={`${route.termKind === 'tag' ? t.tags : t.categories} - ${site.title}`}
+    title={`${route.termKind === 'tag' ? t.tags : t.categories} - ${t.siteTitle}`}
     heading={route.termKind === 'tag' ? t.tags : t.categories}
   >
     {route.terms.length === 0 && <p>{t.empty}</p>}

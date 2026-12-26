@@ -77,7 +77,7 @@ upstream project_home {
 ## SSL(HTTPS)
 먼저 80 port로 들어온 걸 https(즉, 443port)로 redirect하도록 하고
 
-```
+```nginx
 server {
     listen 80;
     server_name example.com;
@@ -87,7 +87,7 @@ server {
 
 443 port로 들어오면 비공개키를 담아 응답한다.
 
-```
+```nginx
 server {
     listen 443 ssl default_server;
     server_name blahblah.com
@@ -126,7 +126,7 @@ server {
 ## Cache Control
 클라이언트(주로 브라우저)에서 캐싱을 하도록 시키는 것이다.
 
-```
+```nginx
 add_header Cache-Control "public";
 ```
 

@@ -28,6 +28,6 @@ export default defineConfig({
       ],
       rehypePlugins: [rehypeLinksAndImages, rehypeHeadingIds, rehypeHeadingAnchors],
     }),
-    shikiConfig: { theme: 'github-light' },
+    shikiConfig: { theme: 'github-light', langAlias: { gradle: 'groovy', console: 'shellsession' } },
   },
 });
