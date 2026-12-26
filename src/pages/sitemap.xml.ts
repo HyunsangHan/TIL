@@ -4,7 +4,9 @@ import { getAlternates, getRoutes, isIndexable } from '../lib/content';
 export const GET: APIRoute = async ({ site }) => {
   const routes = await getRoutes();
   const href = (path: string) => new URL(path, site).href.replace(/&/g, '&amp;');
-  const urls = [...routes].filter(([, route]) => isIndexable(route)).map(([path]) => {
+  // robots.txt keeps search engines out of the About and Contact pages.
+  const listed = [...routes].filter(([, route]) => route.kind !== 'page' && isIndexable(route));
+  const urls = listed.map(([path]) => {
     const links = getAlternates(routes, path)
       .map((a) => `<xhtml:link rel="alternate" hreflang="${a.locale}" href="${href(a.path)}"/>`)
       .join('');
