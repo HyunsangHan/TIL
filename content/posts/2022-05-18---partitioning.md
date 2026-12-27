@@ -1,14 +1,14 @@
 ---
 title: 파티셔닝(Partitioning)
-date: "2022-05-18T19:00"
-template: "post"
-draft: false
-slug: "partitioning"
-category: "Database"
+description: 큰 테이블이나 인덱스를, 관리하기 쉬운 파티션이라는 작은 단위로 쪼개는 것을 보편적인 용어로 파티셔닝이라고 부른다. 몽고DB 등에서는 샤딩(Sharding)이라고도 한다.
+slug: partitioning
+date: 2022-05-18T19:00
+category: Database
 tags:
-  - "Database"
-  - "Kafka"
-description: "큰 테이블이나 인덱스를, 관리하기 쉬운 파티션이라는 작은 단위로 쪼개는 것을 보편적인 용어로 파티셔닝이라고 부른다. 몽고DB 등에서는 샤딩(Sharding)이라고도 한다."
+  - Database
+  - Kafka
+draft: false
+template: post
 ---
 
 _이 글은 아주 유명한 책인 <데이터중심애플리케이션설계>의 6장을 읽고 작성하였습니다. 따라서 내용 해석이 틀린 부분이 있을 수 있는데, 그런 경우 코멘트로 지적해주시면 감사하겠습니다._
@@ -98,4 +98,3 @@ N이 바뀌면 또 다시 전체 리밸런싱이 필요해지므로 부적절하
 
 > [참고자료]  
 > 마틴 클레프만(2018), 데이터 중심 애플리케이션 설계, 위키북스
-  
