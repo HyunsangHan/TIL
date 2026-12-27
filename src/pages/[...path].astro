@@ -3,9 +3,12 @@ import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ListLayout from '../layouts/ListLayout.astro';
 import Feed from '../components/Feed.astro';
+import Search from '../components/Search.astro';
+import Toc from '../components/Toc.astro';
+import ReadNext from '../components/ReadNext.astro';
 import Comments from '../components/Comments.astro';
 import { site } from '../config';
-import { getAlternates, getRoutes, isIndexable, termPath, type Route } from '../lib/content';
+import { getAlternates, getRoutes, isIndexable, postImagePath, termPath, type Route } from '../lib/content';
 import { formatDate, localePath, ui } from '../lib/i18n';
 
 export async function getStaticPaths() {
@@ -27,7 +30,7 @@ const t = ui[locale];
 const head = { locale, path, alternates, noindex: !isIndexable(route) };
 
 const entry = route.kind === 'post' ? route.post : route.kind === 'page' ? route.page : undefined;
-const Content = entry && (await render(entry)).Content;
+const { Content, headings = [] } = entry ? await render(entry) : {};
 
 const withPage = (title: string, index: number) =>
   [title, index > 0 && `${t.page} ${index}`, t.siteTitle].filter(Boolean).join(' - ');
@@ -37,7 +40,8 @@ const withPage = (title: string, index: number) =>
     {...head}
     title={`${route.post.data.title} - ${t.siteTitle}`}
     description={route.post.data.description}
-    image={route.post.data.socialImage}
+    image={route.post.data.socialImage ?? postImagePath(route.post)}
+    wideImage={!route.post.data.socialImage}
     article
   >
     <a class="home-button" href={localePath(locale, '/')}>{t.allArticles}</a>
@@ -47,7 +51,10 @@ const withPage = (title: string, index: number) =>
         <h1>{route.post.data.title}</h1>
         <time datetime={route.post.data.date.toISOString()}>{formatDate(locale, route.post.data.date, { day: 'numeric', month: 'long', year: 'numeric' })}</time>
       </header>
-      <article class="prose"><Content /></article>
+      <div class="post-body">
+        <Toc locale={locale} headings={headings} />
+        <article class="prose"><Content /></article>
+      </div>
       <footer class="post-footer">
         <ul class="tag-list">
           {route.post.data.tags.map((tag) => <li><a href={termPath(locale, 'tag', tag)}>{tag}</a></li>)}
@@ -56,6 +63,7 @@ const withPage = (title: string, index: number) =>
           {t.corrections} <a href={site.repository} target="_blank" rel="noopener noreferrer"><strong>HyunSangHan &gt; TIL</strong> on Github</a>
         </p>
       </footer>
+      <ReadNext locale={locale} neighbors={route.neighbors} />
       <Comments post={route.post} />
     </main>
   </BaseLayout>
@@ -69,6 +77,15 @@ const withPage = (title: string, index: number) =>
   <ListLayout {...head} title={withPage('', route.list.index)}>
     <Feed locale={locale} list={route.list} />
   </ListLayout>
+)}
+{route.kind === 'search' && (
+  <BaseLayout {...head} title={`${t.search} - ${t.siteTitle}`} searchBox={false}>
+    <a class="home-button" href={localePath(locale, '/')}>{t.allArticles}</a>
+    <main class="post">
+      <h1 class="page-title">{t.search}</h1>
+      <Search locale={locale} />
+    </main>
+  </BaseLayout>
 )}
 {route.kind === 'term' && (
   <ListLayout

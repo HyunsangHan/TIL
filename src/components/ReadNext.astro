@@ -1,0 +1,31 @@
+---
+import { postPath, type Neighbors } from '../lib/content';
+import { formatDate, ui, type Locale } from '../lib/i18n';
+
+interface Props { locale: Locale; neighbors: Neighbors }
+const { locale, neighbors: { prev, next, related } } = Astro.props;
+const t = ui[locale];
+---
+{(prev || next || related.length > 0) && (
+  <aside class="read-next">
+    {(prev || next) && (
+      <nav class="siblings">
+        {prev && <a rel="prev" href={postPath(prev)}><span>← {t.prevPost}</span>{prev.data.title}</a>}
+        {next && <a rel="next" href={postPath(next)}><span>{t.nextPost} →</span>{next.data.title}</a>}
+      </nav>
+    )}
+    {related.length > 0 && (
+      <Fragment>
+        <h2>{t.related}</h2>
+        <ul>
+          {related.map((post) => (
+            <li>
+              <a href={postPath(post)}>{post.data.title}</a>
+              <time datetime={post.data.date.toISOString()}>{formatDate(locale, post.data.date, { month: 'short', year: 'numeric' })}</time>
+            </li>
+          ))}
+        </ul>
+      </Fragment>
+    )}
+  </aside>
+)}

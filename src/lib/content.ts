@@ -12,6 +12,9 @@ export const localeOf = (entry: { id: string }): Locale =>
 export const postPath = (post: Post) =>
   localePath(localeOf(post), `/posts/${post.data.slug}/`);
 
+/** Address of the preview image made for a post. */
+export const postImagePath = (post: Post) => `/og${postPath(post).replace(/\/$/, '')}.png`;
+
 export const pageSlug = (page: PageEntry) => page.id.replace(/^en\//, '');
 
 export type TermKind = 'tag' | 'category';
@@ -65,6 +68,25 @@ export function groupBy(kind: TermKind, posts: Post[]): Term[] {
   return [...groups.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
+export interface Neighbors { prev?: Post; next?: Post; related: Post[] }
+
+/** What to read after a post: the ones published before and after it, and others that share its tags. */
+export function getNeighbors(post: Post, posts: Post[]): Neighbors {
+  const index = posts.findIndex(({ id }) => id === post.id);
+  const [next, prev] = [posts[index - 1], posts[index + 1]];
+  const uses = (tag: string) => posts.filter(({ data }) => data.tags.includes(tag)).length;
+  // A shared tag says more when few posts have it.
+  const weights = new Map(post.data.tags.map((tag) => [tag, 1 / uses(tag)]));
+  const related = posts
+    .filter((p) => ![post, prev, next].includes(p) && p.data.category !== 'Advertisement')
+    .map((p) => ({ p, score: p.data.tags.reduce((sum, tag) => sum + (weights.get(tag) ?? 0), 0) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(({ p }) => p);
+  return { prev, next, related };
+}
+
 export interface ListPage {
   posts: Post[];
   /** 0 for the first page. The second page is `/page/1/`, as on the old site. */
@@ -87,7 +109,8 @@ export function paginate(posts: Post[], base: string): (ListPage & { path: strin
 }
 
 export type Route =
-  | { kind: 'post'; locale: Locale; post: Post }
+  | { kind: 'post'; locale: Locale; post: Post; neighbors: Neighbors }
+  | { kind: 'search'; locale: Locale }
   | { kind: 'page'; locale: Locale; page: PageEntry }
   | { kind: 'index'; locale: Locale; list: ListPage }
   | { kind: 'term'; locale: Locale; termKind: TermKind; name: string; list: ListPage }
@@ -104,7 +127,8 @@ export async function getRoutes(): Promise<Map<string, Route>> {
 
   for (const locale of locales) {
     const posts = await getPosts(locale);
-    for (const post of posts) add(postPath(post), { kind: 'post', locale, post });
+    for (const post of posts) add(postPath(post), { kind: 'post', locale, post, neighbors: getNeighbors(post, posts) });
+    add(localePath(locale, '/search/'), { kind: 'search', locale });
     for (const page of await getPages(locale)) {
       add(localePath(locale, `/pages/${pageSlug(page)}/`), { kind: 'page', locale, page });
     }
@@ -137,5 +161,5 @@ export function getAlternates(routes: Map<string, Route>, path: string) {
   return found.length > 1 ? found : [];
 }
 
-/** Empty lists stay reachable but are kept out of search engines. */
-export const isIndexable = (route: Route) => !isEmpty(route);
+/** Empty lists and the search page stay reachable but are kept out of search engines. */
+export const isIndexable = (route: Route) => route.kind !== 'search' && !isEmpty(route);

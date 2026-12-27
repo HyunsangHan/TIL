@@ -1,0 +1,49 @@
+---
+import type { MarkdownHeading } from 'astro';
+import { ui, type Locale } from '../lib/i18n';
+
+interface Props { locale: Locale; headings: MarkdownHeading[] }
+const { locale, headings } = Astro.props;
+// Posts start at different heading levels, so take the two highest in use.
+const levels = [...new Set(headings.map((h) => h.depth))].sort().slice(0, 2);
+const items = headings.filter((h) => levels.includes(h.depth) && h.text.trim());
+---
+{items.length >= 4 && (
+  <div class="toc-rail">
+    <details class="toc">
+      <summary>{ui[locale].toc}</summary>
+      <ul>
+        {items.map((h) => <li class:list={{ sub: h.depth !== levels[0] }}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+      </ul>
+    </details>
+    <script is:inline>
+      // Same width as the media query that moves the box beside the text.
+      {
+        const wide = matchMedia('(min-width: 1300px)');
+        const toc = document.querySelector('.toc');
+        const sync = () => { toc.open = wide.matches; };
+        sync();
+        wide.addEventListener('change', sync);
+      }
+    </script>
+    <script>
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+      const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+      let queued = false;
+      const mark = () => {
+        queued = false;
+        // The section being read is the last one whose heading passed the top.
+        const passed = targets.filter((el) => el && el.getBoundingClientRect().top < 120).length;
+        links.forEach((a, i) => {
+          if (i === passed - 1) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      };
+      addEventListener('scroll', () => {
+        if (!queued) requestAnimationFrame(mark);
+        queued = true;
+      }, { passive: true });
+      mark();
+    </script>
+  </div>
+)}

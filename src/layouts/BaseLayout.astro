@@ -10,15 +10,18 @@ export interface Props {
   title: string;
   description?: string;
   image?: string;
+  /** The image is a wide 1200x630 one made for sharing. */
+  wideImage?: boolean;
   article?: boolean;
   noindex?: boolean;
+  searchBox?: boolean;
   alternates?: { locale: Locale; path: string }[];
 }
 const { locale } = Astro.props;
 const t = ui[locale];
 const {
-  path, title, description = t.siteSubtitle, image = site.author.photo,
-  article = false, noindex = false, alternates = [],
+  path, title, description = t.siteSubtitle, image = site.author.photo, wideImage = false,
+  article = false, noindex = false, searchBox = true, alternates = [],
 } = Astro.props;
 // Without a translation, the switch goes to the other language's home page.
 const languages = locales.map((l) => ({
@@ -45,8 +48,10 @@ const gaId = site.googleAnalyticsId;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={absolute(path)} />
     <meta property="og:image" content={absolute(image)} />
+    {wideImage && <meta property="og:image:width" content="1200" />}
+    {wideImage && <meta property="og:image:height" content="630" />}
     <meta property="og:locale" content={locale === 'ko' ? 'ko_KR' : 'en_US'} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content={wideImage ? 'summary_large_image' : 'summary'} />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title={t.siteTitle} href={localePath(locale, '/rss.xml')} />
@@ -64,11 +69,18 @@ const gaId = site.googleAnalyticsId;
     )}
   </head>
   <body>
-    <nav class="languages" aria-label="Language">
-      {languages.map((l) => (
-        <a href={l.path} lang={l.locale} hreflang={l.locale} aria-current={l.locale === locale ? 'true' : undefined}>{ui[l.locale].language}</a>
-      ))}
-    </nav>
+    <div class="topbar">
+      {searchBox && (
+        <form class="search-box" role="search" action={localePath(locale, '/search/')}>
+          <input type="search" name="q" placeholder={t.search} aria-label={t.search} autocomplete="off" />
+        </form>
+      )}
+      <nav class="languages" aria-label="Language">
+        {languages.map((l) => (
+          <a href={l.path} lang={l.locale} hreflang={l.locale} aria-current={l.locale === locale ? 'true' : undefined}>{ui[l.locale].language}</a>
+        ))}
+      </nav>
+    </div>
     <slot />
   </body>
 </html>

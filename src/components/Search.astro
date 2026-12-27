@@ -1,0 +1,104 @@
+---
+import { locales, localePath, ui, type Locale } from '../lib/i18n';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = ui[locale];
+const other = locales.find((l) => l !== locale)!;
+---
+<div
+  id="search"
+  data-index={localePath(locale, '/search.json')}
+  data-other={localePath(other, '/search/')}
+  data-messages={JSON.stringify({ hint: t.searchHint, busy: t.searching, failed: t.searchFailed, found: t.found, none: t.notFoundFor })}
+>
+  <form class="search-box" role="search">
+    <input type="search" name="q" aria-label={t.search} autocomplete="off" />
+  </form>
+  <p class="search-status" role="status">{t.searchHint}</p>
+  <p class="search-other" hidden><a>{t.searchOther}</a></p>
+  <div class="search-results"></div>
+</div>
+
+<script>
+  import { search, snippet, splitTerms, type SearchItem } from '../lib/search';
+
+  const root = document.getElementById('search')!;
+  const pick = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+  const input = pick<HTMLInputElement>('input');
+  const status = pick('.search-status');
+  const other = pick<HTMLElement>('.search-other');
+  const results = pick('.search-results');
+  const messages = JSON.parse(root.dataset.messages!);
+
+  let index: Promise<SearchItem[]> | undefined;
+  const loadIndex = () =>
+    (index ??= fetch(root.dataset.index!).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    }));
+
+  const element = (tag: string, className: string, ...children: (Node | string)[]) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.append(...children);
+    return el;
+  };
+
+  /** Text with the matching parts in <mark>. */
+  const highlight = (text: string, terms: string[]) => {
+    const pattern = terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return text.split(new RegExp(`(${pattern})`, 'gi')).map((part, i) => (i % 2 ? element('mark', '', part) : part));
+  };
+
+  const show = (item: SearchItem, terms: string[]) => {
+    const link = element('a', '', ...highlight(item.title, terms)) as HTMLAnchorElement;
+    link.href = item.path;
+    return element(
+      'article', 'feed-item',
+      element('p', 'feed-meta', element('time', '', item.date)),
+      element('h2', '', link),
+      element('p', '', ...highlight(snippet(item, terms), terms)),
+      element('p', 'search-tags', ...highlight(item.tags.join(', '), terms)),
+    );
+  };
+
+  const run = async () => {
+    const query = input.value.trim();
+    const params = query ? `?q=${encodeURIComponent(query)}` : '';
+    history.replaceState(null, '', location.pathname + params);
+    // Switching the language keeps the search.
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('.languages a, .search-other a')) {
+      a.href = (a.closest('.languages') ? a.pathname : root.dataset.other!) + params;
+    }
+    other.hidden = true;
+    if (!query) {
+      status.textContent = messages.hint;
+      results.replaceChildren();
+      return;
+    }
+    status.textContent ||= messages.busy;
+    let items: SearchItem[];
+    try {
+      items = await loadIndex();
+    } catch {
+      index = undefined;
+      status.textContent = messages.failed;
+      return;
+    }
+    if (query !== input.value.trim()) return;
+    const terms = splitTerms(query);
+    const found = search(items, terms);
+    status.textContent = found.length
+      ? messages.found.replace('{count}', String(found.length))
+      : messages.none.replace('{query}', () => query);
+    other.hidden = found.length > 0;
+    results.replaceChildren(...found.map((item) => show(item, terms)));
+  };
+
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+  input.addEventListener('input', run);
+  pick('form').addEventListener('submit', (event) => { event.preventDefault(); run(); });
+  if (!input.value) input.focus();
+  run();
+</script>
